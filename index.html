@@ -1,333 +1,72 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Rhythm Tap Trainer</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10131a">
+<title>Rhythm Trainer</title>
 <style>
-  :root{
-    --bg:#f3f6fb; --card:#ffffff; --text:#182230; --muted:#6b7685;
-    --primary:#4464e8; --good:#178a4b; --warn:#c67a00; --bad:#c23b3b;
-    --line:#dfe5ee; --shadow:0 12px 30px rgba(25,39,68,.10);
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0; min-height:100vh; background:linear-gradient(180deg,#edf2ff 0,#f7f9fc 42%,#f3f6fb 100%);
-    color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .app{max-width:760px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
-  h1{font-size:28px;margin:8px 0 4px;text-align:center}
-  .subtitle{text-align:center;color:var(--muted);margin-bottom:16px}
-  .card{background:var(--card);border:1px solid rgba(210,220,235,.9);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
-  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-  .row.between{justify-content:space-between}
-  label{font-weight:700;font-size:14px}
-  select,button,input{font:inherit}
-  select,.small-btn{
-    border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;color:var(--text)
-  }
-  .tempo-wrap{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%}
-  input[type=range]{width:100%;accent-color:var(--primary)}
-  .bpm{font-size:24px;font-weight:800;min-width:88px;text-align:right}
-  .pattern-title{text-align:center;color:var(--muted);font-weight:700;margin-bottom:8px}
-  #notation{
-    min-height:138px;display:flex;justify-content:center;align-items:center;overflow-x:auto;
-    border-radius:16px;background:#fbfcff;border:1px solid var(--line);padding:10px;
-  }
-  svg{max-width:100%;height:auto}
-  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-  button{cursor:pointer}
-  .primary,.secondary{
-    border:0;border-radius:15px;padding:14px 16px;font-weight:800;
-  }
-  .primary{background:var(--primary);color:white}
-  .secondary{background:#e9edff;color:#2944ad}
-  .primary:disabled,.secondary:disabled{opacity:.45;cursor:not-allowed}
-  #tapPad{
-    user-select:none;touch-action:manipulation;min-height:210px;border-radius:24px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    background:linear-gradient(145deg,#536ff1,#3453d2);color:white;
-    box-shadow:0 14px 24px rgba(53,83,210,.25);transition:transform .06s,filter .06s;
-    border:0;width:100%;
-  }
-  #tapPad.active{transform:scale(.985);filter:brightness(1.12)}
-  #tapPad.disabled{background:#a8b0c3;box-shadow:none}
-  .tap-main{font-size:42px;font-weight:900;letter-spacing:.5px}
-  .tap-sub{opacity:.88;margin-top:8px}
-  #status{text-align:center;font-weight:800;margin:12px 0 0;min-height:24px}
-  .beat-dots{display:flex;gap:8px;justify-content:center;margin:12px 0 2px}
-  .dot{width:12px;height:12px;border-radius:50%;background:#d7deea}
-  .dot.on{background:var(--primary);transform:scale(1.2)}
-  .result{display:none}
-  .score{text-align:center;font-size:50px;font-weight:900;margin:4px 0}
-  .grade{text-align:center;font-size:18px;font-weight:800;margin-bottom:14px}
-  .timeline{position:relative;height:78px;border:1px solid var(--line);border-radius:14px;background:#fbfcff;margin-top:10px;overflow:hidden}
-  .timeline .axis{position:absolute;left:8%;right:8%;top:38px;height:2px;background:#bfc8d8}
-  .mark{position:absolute;top:24px;width:2px;height:30px;background:#aab4c6}
-  .mark.expected::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:#28354d;left:-4px;top:-7px}
-  .mark.user{height:20px;top:39px;background:var(--primary)}
-  .mark.user::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--primary);left:-4px;top:13px}
-  .legend{display:flex;justify-content:center;gap:18px;color:var(--muted);font-size:13px;margin-top:8px}
-  .legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
-  .legend .e::before{background:#28354d}.legend .u::before{background:var(--primary)}
-  .details{margin-top:12px;color:var(--muted);line-height:1.55}
-  .footer{text-align:center;color:var(--muted);font-size:13px;padding:8px}
-  @media(max-width:520px){
-    h1{font-size:24px}.app{padding-left:12px;padding-right:12px}
-    .controls{grid-template-columns:1fr}.tap-main{font-size:36px}
-  }
+:root{--bg:#10131a;--panel:#181d27;--panel2:#202735;--text:#f7f8fb;--muted:#9ca7b7;--accent:#6d7cff;--good:#3fd28b;--warn:#ffbd4a;--bad:#ff6b72;--line:#303949}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}.app{height:100dvh;max-width:760px;margin:auto;display:grid;grid-template-rows:auto auto auto 1fr auto;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));gap:8px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:900;font-size:18px}.stats{display:flex;gap:6px}.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 9px;font-size:13px;font-weight:800}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px}.pattern-card{padding:9px}.head{display:flex;justify-content:space-between;align-items:center}.lesson{font-size:12px;color:var(--muted);font-weight:800}.num{font-size:13px;font-weight:900}.progress{height:5px;background:#2a3240;border-radius:99px;overflow:hidden;margin:6px 0}.progress div{height:100%;background:var(--accent)}
+.notation{height:96px;background:#fff;border-radius:14px;overflow:hidden}.notation svg{width:100%;height:100%}.tools{display:grid;grid-template-columns:42px 1fr 42px 68px;gap:6px;margin-top:6px}.ctrl,.bpm{height:38px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);font-weight:900}.bpm{display:flex;align-items:center;justify-content:center}.bpm small{margin-left:4px;color:var(--muted)}.mode{font-size:12px}
+.feedback{min-height:54px;padding:8px 10px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}.message{font-size:16px;font-weight:900}.hint{font-size:12px;color:var(--muted);margin-top:2px}.score{font-size:27px;font-weight:1000}.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.tap-zone{position:relative;min-height:0}#tap{width:100%;height:100%;border:0;border-radius:22px;background:linear-gradient(145deg,#5265ff,#3546d7);display:flex;flex-direction:column;justify-content:center;align-items:center;box-shadow:0 12px 26px rgba(49,67,210,.25);touch-action:manipulation;user-select:none}#tap.locked{background:linear-gradient(145deg,#2a3140,#222936);box-shadow:none}#tap.hit{transform:scale(.988);filter:brightness(1.15)}.tap-title{font-size:clamp(34px,9vw,56px);font-weight:1000}.tap-sub{font-size:14px;opacity:.85;margin-top:5px}.beats{display:flex;gap:8px;margin-top:14px}.beat{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.25)}.beat.on{background:#fff;transform:scale(1.25)}
+.timeline{position:absolute;left:12px;right:12px;bottom:12px;height:34px;background:rgba(10,14,24,.35);border-radius:10px;display:none;overflow:hidden}.timeline.show{display:block}.axis{position:absolute;left:6%;right:6%;top:16px;height:2px;background:rgba(255,255,255,.22)}.mark{position:absolute;width:3px;transform:translateX(-50%)}.expected{top:4px;height:12px;background:#fff}.user{top:18px;height:12px;background:#ffcf5a}
+.bottom{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}.bottom button{height:42px;border:1px solid var(--line);border-radius:13px;background:var(--panel);font-weight:900}.bottom .primary{background:var(--accent);border-color:transparent}
+@media(max-height:680px){.app{gap:6px}.notation{height:82px}.feedback{min-height:46px;padding:6px 9px}.bottom button{height:38px}.tap-title{font-size:34px}}
 </style>
 </head>
 <body>
-<div class="app">
-  <h1>Rhythm Tap Trainer</h1>
-  <div class="subtitle">Read the rhythm, listen to the count-in, then tap it.</div>
-
-  <section class="card">
-    <div class="row between">
-      <label for="level">Difficulty</label>
-      <select id="level">
-        <option value="1">Level 1 — Basic</option>
-        <option value="2">Level 2 — Eighth notes</option>
-        <option value="3">Level 3 — Syncopation</option>
-      </select>
-    </div>
-    <div class="tempo-wrap" style="margin-top:16px">
-      <button class="small-btn" id="minus">−5</button>
-      <input id="tempo" type="range" min="40" max="180" value="80" step="1">
-      <div class="bpm"><span id="bpmValue">80</span> BPM</div>
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="pattern-title" id="patternName">Pattern</div>
-    <div id="notation" aria-label="Music rhythm notation"></div>
-    <div class="beat-dots" id="beatDots"></div>
-    <div class="controls">
-      <button class="secondary" id="hearBtn">▶ Hear pattern</button>
-      <button class="primary" id="startBtn">Start test</button>
-    </div>
-    <div id="status">Choose a tempo and press Start test.</div>
-  </section>
-
-  <section class="card">
-    <button id="tapPad" class="disabled" disabled aria-label="Tap rhythm pad">
-      <div class="tap-main">TAP HERE</div>
-      <div class="tap-sub">You can also press the space bar</div>
-    </button>
-  </section>
-
-  <section class="card result" id="resultCard">
-    <div class="score" id="score">0%</div>
-    <div class="grade" id="grade"></div>
-    <div class="timeline" id="timeline"><div class="axis"></div></div>
-    <div class="legend"><span class="e">Expected</span><span class="u">Your taps</span></div>
-    <div class="details" id="details"></div>
-    <div class="controls">
-      <button class="secondary" id="retryBtn">Try again</button>
-      <button class="primary" id="nextBtn">Next pattern</button>
-    </div>
-  </section>
-
-  <div class="footer">Tip: The first tap starts your rhythm, so you are judged on spacing—not reaction time.</div>
-</div>
-
+<main class="app">
+<header class="top"><div class="brand">Rhythm Trainer</div><div class="stats"><div class="pill">🔥 <span id="streak">0</span></div><div class="pill">⭐ <span id="stars">0</span></div></div></header>
+<section class="card pattern-card">
+<div class="head"><div><div class="lesson" id="lesson"></div><div class="num">Pattern <span id="idx"></span>/<span id="total"></span></div></div><div class="pill" id="best">Best 0%</div></div>
+<div class="progress"><div id="bar"></div></div><div class="notation" id="notation"></div>
+<div class="tools"><button class="ctrl" id="minus">−</button><div class="bpm"><span id="bpm">80</span><small>BPM</small></div><button class="ctrl" id="plus">+</button><button class="ctrl mode" id="hear">▶ Hear</button></div>
+</section>
+<section class="card feedback"><div><div class="message" id="message">Tap Start, then copy the rhythm.</div><div class="hint" id="hint">The first tap starts your performance.</div></div><div class="score" id="score">—</div></section>
+<section class="tap-zone"><button id="tap" class="locked" disabled><div class="tap-title" id="tapTitle">START</div><div class="tap-sub" id="tapSub">Press Start below</div><div class="beats" id="beats"></div></button><div class="timeline" id="timeline"><div class="axis"></div></div></section>
+<nav class="bottom"><button id="prev">← Previous</button><button class="primary" id="start">Start</button><button id="next">Next →</button></nav>
+</main>
 <script>
-const patterns = [
-  {level:1,name:"Four quarter notes", durations:[1,1,1,1], groups:[["q"],["q"],["q"],["q"]]},
-  {level:1,name:"Half note and two quarters", durations:[2,1,1], groups:[["h"],["q"],["q"]]},
-  {level:1,name:"Two quarters and a half note", durations:[1,1,2], groups:[["q"],["q"],["h"]]},
-  {level:1,name:"Quarter, half, quarter", durations:[1,2,1], groups:[["q"],["h"],["q"]]},
-  {level:2,name:"Quarter, two eighths, two quarters", durations:[1,.5,.5,1,1], groups:[["q"],["e","e"],["q"],["q"]]},
-  {level:2,name:"Two eighths, three quarters", durations:[.5,.5,1,1,1], groups:[["e","e"],["q"],["q"],["q"]]},
-  {level:2,name:"Two quarters, four eighths", durations:[1,1,.5,.5,.5,.5], groups:[["q"],["q"],["e","e"],["e","e"]]},
-  {level:2,name:"Four eighths, two quarters", durations:[.5,.5,.5,.5,1,1], groups:[["e","e"],["e","e"],["q"],["q"]]},
-  {level:2,name:"Quarter and eighth-note pairs", durations:[1,.5,.5,1,.5,.5], groups:[["q"],["e","e"],["q"],["e","e"]]},
-  {level:3,name:"Eighth, quarter, eighth, two quarters", durations:[.5,1,.5,1,1], groups:[["e"],["q"],["e"],["q"],["q"]]},
-  {level:3,name:"Quarter, eighth, quarter, eighth, quarter", durations:[1,.5,1,.5,1], groups:[["q"],["e"],["q"],["e"],["q"]]},
-  {level:3,name:"Eighth syncopation pattern", durations:[.5,1,.5,.5,.5,1], groups:[["e"],["q"],["e"],["e","e"],["q"]]}
-];
-
-let currentPattern, taps=[], testing=false, audioCtx=null, timers=[];
-
-const $ = id => document.getElementById(id);
-const tempo=$("tempo"), bpmValue=$("bpmValue"), tapPad=$("tapPad"), status=$("status");
-
-function eligible(){
-  const lvl=Number($("level").value);
-  return patterns.filter(p=>p.level===lvl);
-}
-function choosePattern(forceDifferent=false){
-  const list=eligible();
-  let next=list[Math.floor(Math.random()*list.length)];
-  if(forceDifferent && list.length>1){
-    while(next===currentPattern) next=list[Math.floor(Math.random()*list.length)];
-  }
-  currentPattern=next;
-  $("patternName").textContent=currentPattern.name;
-  renderNotation(currentPattern);
-  resetTest();
-}
-function resetTest(){
-  timers.forEach(clearTimeout); timers=[];
-  testing=false;taps=[];
-  tapPad.disabled=true;tapPad.classList.add("disabled");
-  $("resultCard").style.display="none";
-  status.textContent="Choose a tempo and press Start test.";
-  renderDots(-1);
-}
-function beatMs(){return 60000/Number(tempo.value)}
-
-function renderDots(active){
-  const holder=$("beatDots"); holder.innerHTML="";
-  for(let i=0;i<4;i++){
-    const d=document.createElement("div");d.className="dot"+(i===active?" on":"");holder.appendChild(d);
-  }
-}
-
-function renderNotation(p){
-  const W=620,H=120,left=38,right=25,y=67;
-  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${p.name}">
-    <line x1="${left}" y1="${y}" x2="${W-right}" y2="${y}" stroke="#243047" stroke-width="2"/>
-    <line x1="${left}" y1="37" x2="${left}" y2="92" stroke="#243047" stroke-width="3"/>
-    <line x1="${W-right}" y1="37" x2="${W-right}" y2="92" stroke="#243047" stroke-width="3"/>
-    <text x="7" y="58" font-size="21" font-weight="700">4</text><text x="7" y="82" font-size="21" font-weight="700">4</text>`;
-  const total=p.durations.reduce((a,b)=>a+b,0);
-  let t=0;
-  p.durations.forEach((dur,i)=>{
-    const x=left+28+(W-left-right-56)*(t/total);
-    const isHalf=dur===2;
-    svg += `<ellipse cx="${x}" cy="${y}" rx="9" ry="6.5" transform="rotate(-18 ${x} ${y})"
-      fill="${isHalf?'white':'#182230'}" stroke="#182230" stroke-width="2.5"/>`;
-    if(dur<=1 || isHalf) svg += `<line x1="${x+8}" y1="${y-2}" x2="${x+8}" y2="${isHalf?35:28}" stroke="#182230" stroke-width="2.5"/>`;
-    if(dur===.5){
-      svg += `<path d="M ${x+8} 28 Q ${x+23} 34 ${x+18} 47" fill="none" stroke="#182230" stroke-width="3"/>`;
-    }
-    t+=dur;
-  });
-  // Beat guides
-  for(let b=1;b<4;b++){
-    const x=left+(W-left-right)*(b/4);
-    svg+=`<line x1="${x}" y1="95" x2="${x}" y2="101" stroke="#9ca7b8" stroke-width="1.5"/>
-          <text x="${x-3}" y="115" font-size="11" fill="#7a8595">${b+1}</text>`;
-  }
-  svg+=`<text x="${left-3}" y="115" font-size="11" fill="#7a8595">1</text></svg>`;
-  $("notation").innerHTML=svg;
-}
-
-function ensureAudio(){
-  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state==="suspended") audioCtx.resume();
-}
-function clickSound(accent=false,when=0){
-  ensureAudio();
-  const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
-  osc.frequency.value=accent?1150:820; gain.gain.value=.13;
-  osc.connect(gain);gain.connect(audioCtx.destination);
-  const start=audioCtx.currentTime+when;
-  gain.gain.setValueAtTime(.13,start);gain.gain.exponentialRampToValueAtTime(.001,start+.07);
-  osc.start(start);osc.stop(start+.08);
-}
-function playPattern(){
-  ensureAudio();
-  const unit=beatMs()/1000;
-  let t=.08;
-  currentPattern.durations.forEach((d,i)=>{
-    clickSound(i===0,t);
-    t+=d*unit;
-  });
-  status.textContent="Listen…";
-  timers.push(setTimeout(()=>status.textContent="Press Start test when ready.",t*1000+100));
-}
-function startTest(){
-  resetTest(); ensureAudio();
-  $("startBtn").disabled=true;$("hearBtn").disabled=true;
-  status.textContent="Count in: 1";
-  const ms=beatMs();
-  for(let i=0;i<4;i++){
-    timers.push(setTimeout(()=>{
-      clickSound(i===0);renderDots(i);status.textContent=`Count in: ${i+1}`;
-    },i*ms));
-  }
-  timers.push(setTimeout(()=>{
-    renderDots(-1); testing=true;
-    tapPad.disabled=false;tapPad.classList.remove("disabled");
-    status.textContent="Tap the pattern now!";
-  },4*ms));
-  const expectedLength=currentPattern.durations.reduce((a,b)=>a+b,0)*ms;
-  timers.push(setTimeout(()=>{ if(testing) finishTest(); },4*ms+expectedLength+ms*1.2));
-}
-function recordTap(e){
-  if(!testing)return;
-  if(e) e.preventDefault();
-  const now=performance.now();
-  taps.push(now);
-  tapPad.classList.add("active");setTimeout(()=>tapPad.classList.remove("active"),70);
-  clickSound(taps.length===1);
-  if(taps.length>=currentPattern.durations.length) {
-    timers.push(setTimeout(finishTest,250));
-  } else {
-    status.textContent=`Tap ${taps.length}/${currentPattern.durations.length}`;
-  }
-}
-function expectedOnsets(){
-  let arr=[0],sum=0;
-  for(let i=0;i<currentPattern.durations.length-1;i++){
-    sum+=currentPattern.durations[i];arr.push(sum*beatMs());
-  }
-  return arr;
-}
-function finishTest(){
-  if(!testing)return;
-  testing=false;tapPad.disabled=true;tapPad.classList.add("disabled");
-  $("startBtn").disabled=false;$("hearBtn").disabled=false;
-  if(taps.length<2){
-    status.textContent="Not enough taps. Try again.";
-    return;
-  }
-  const user=taps.map(x=>x-taps[0]);
-  const exp=expectedOnsets();
-  const n=Math.min(user.length,exp.length);
-  let errors=[];
-  for(let i=1;i<n;i++) errors.push(Math.abs(user[i]-exp[i]));
-  const missing=Math.abs(user.length-exp.length);
-  const tolerance=Math.max(90,beatMs()*.22);
-  const avgErr=errors.length?errors.reduce((a,b)=>a+b,0)/errors.length:tolerance*2;
-  let score=Math.round(100-(avgErr/tolerance)*35-missing*18);
-  score=Math.max(0,Math.min(100,score));
-  showResult(score,user,exp,avgErr,missing);
-}
-function showResult(score,user,exp,avgErr,missing){
-  $("resultCard").style.display="block";
-  $("score").textContent=score+"%";
-  let grade=score>=90?"Excellent rhythm!":score>=75?"Good — nearly there.":score>=55?"Keep practising.":"Try it more slowly.";
-  $("grade").textContent=grade;
-  status.textContent="Test complete.";
-  $("details").innerHTML=`Average timing difference: <strong>${Math.round(avgErr)} ms</strong>`+
-    (missing?`<br>Tap-count difference: <strong>${missing}</strong>`:"<br>Tap count: <strong>correct</strong>");
-  drawTimeline(user,exp);
-  $("resultCard").scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-function drawTimeline(user,exp){
-  const tl=$("timeline");tl.innerHTML='<div class="axis"></div>';
-  const max=Math.max(exp[exp.length-1]||1,user[user.length-1]||1)+beatMs()*.25;
-  const pos=v=>8+84*(v/max);
-  exp.forEach(v=>{const m=document.createElement("div");m.className="mark expected";m.style.left=pos(v)+"%";tl.appendChild(m)});
-  user.forEach(v=>{const m=document.createElement("div");m.className="mark user";m.style.left=pos(v)+"%";tl.appendChild(m)});
-}
-
-tempo.addEventListener("input",()=>bpmValue.textContent=tempo.value);
-$("minus").onclick=()=>{tempo.value=Math.max(40,Number(tempo.value)-5);bpmValue.textContent=tempo.value};
-$("level").onchange=()=>choosePattern();
-$("hearBtn").onclick=playPattern;
-$("startBtn").onclick=startTest;
-$("retryBtn").onclick=()=>{window.scrollTo({top:0,behavior:"smooth"});setTimeout(startTest,350)};
-$("nextBtn").onclick=()=>{choosePattern(true);window.scrollTo({top:0,behavior:"smooth"})};
-tapPad.addEventListener("pointerdown",recordTap);
-window.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat){recordTap(e)}});
-
-choosePattern();
+const patterns=[
+{l:"Lesson 1 · Basic pulse",n:"Four quarters",d:[1,1,1,1]},
+{l:"Lesson 1 · Basic pulse",n:"Half and quarters",d:[2,1,1]},
+{l:"Lesson 1 · Basic pulse",n:"Quarter, half, quarter",d:[1,2,1]},
+{l:"Lesson 1 · Basic pulse",n:"Two quarters and half",d:[1,1,2]},
+{l:"Lesson 2 · Eighth notes",n:"Quarter and eighth pair",d:[1,.5,.5,1,1]},
+{l:"Lesson 2 · Eighth notes",n:"Eighth pair first",d:[.5,.5,1,1,1]},
+{l:"Lesson 2 · Eighth notes",n:"Two pairs of eighths",d:[1,.5,.5,.5,.5,1]},
+{l:"Lesson 2 · Eighth notes",n:"Four eighths then quarters",d:[.5,.5,.5,.5,1,1]},
+{l:"Lesson 3 · Mixed rhythm",n:"Mixed pulse",d:[.5,1,.5,1,1]},
+{l:"Lesson 3 · Mixed rhythm",n:"Off-beat challenge",d:[1,.5,1,.5,1]}];
+let i=+(localStorage.ri||0),b=+(localStorage.rb||80),testing=false,taps=[],timers=[],ctx=null;
+const best=JSON.parse(localStorage.rbest||"{}");let streak=+(localStorage.rs||0),stars=+(localStorage.rstars||0);
+const $=x=>document.getElementById(x),p=()=>patterns[i],ms=()=>60000/b;
+function save(){localStorage.ri=i;localStorage.rb=b;localStorage.rbest=JSON.stringify(best);localStorage.rs=streak;localStorage.rstars=stars}
+function audio(){if(!ctx)ctx=new(AudioContext||webkitAudioContext)();if(ctx.state==="suspended")ctx.resume()}
+function click(accent=false,delay=0){audio();const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;o.frequency.value=accent?1150:820;g.gain.value=.16;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.start(t);o.stop(t+.07)}
+function beats(a){$("beats").innerHTML="";for(let x=0;x<4;x++){const q=document.createElement("span");q.className="beat"+(x===a?" on":"");$("beats").appendChild(q)}}
+function notation(){const q=p(),W=620,H=112,L=42,R=28,Y=61,T=q.d.reduce((a,c)=>a+c,0);let t=0,s=`<svg viewBox="0 0 ${W} ${H}"><line x1="${L}" y1="${Y}" x2="${W-R}" y2="${Y}" stroke="#202735" stroke-width="2"/><line x1="${L}" y1="31" x2="${L}" y2="87" stroke="#202735" stroke-width="3"/><line x1="${W-R}" y1="31" x2="${W-R}" y2="87" stroke="#202735" stroke-width="3"/><text x="8" y="53" font-size="21" font-weight="800" fill="#202735">4</text><text x="8" y="77" font-size="21" font-weight="800" fill="#202735">4</text>`;
+q.d.forEach(d=>{const x=L+28+(W-L-R-56)*(t/T),h=d===2;s+=`<ellipse cx="${x}" cy="${Y}" rx="9" ry="6.5" transform="rotate(-18 ${x} ${Y})" fill="${h?'white':'#151923'}" stroke="#151923" stroke-width="2.5"/>`;if(d<=1||h)s+=`<line x1="${x+8}" y1="${Y-2}" x2="${x+8}" y2="${h?31:24}" stroke="#151923" stroke-width="2.5"/>`;if(d===.5)s+=`<path d="M ${x+8} 24 Q ${x+24} 30 ${x+18} 45" fill="none" stroke="#151923" stroke-width="3"/>`;t+=d});s+=`<text x="${W/2-55}" y="105" font-size="13" fill="#677386">${q.n}</text></svg>`;$("notation").innerHTML=s}
+function render(){$("lesson").textContent=p().l;$("idx").textContent=i+1;$("total").textContent=patterns.length;$("bar").style.width=((i+1)/patterns.length*100)+"%";$("bpm").textContent=b;$("streak").textContent=streak;$("stars").textContent=stars;$("best").textContent="Best "+(best[i]||0)+"%";notation();beats(-1);save()}
+function clear(){timers.forEach(clearTimeout);timers=[]}
+function lock(title="START",sub="Press Start below"){testing=false;$("tap").disabled=true;$("tap").classList.add("locked");$("tapTitle").textContent=title;$("tapSub").textContent=sub}
+function start(){clear();audio();taps=[];$("timeline").classList.remove("show");$("score").textContent="—";$("score").className="score";$("message").textContent="Count in…";$("hint").textContent="Start after beat 4";$("start").disabled=true;
+for(let x=0;x<4;x++)timers.push(setTimeout(()=>{click(x===0);beats(x);$("tapTitle").textContent=x+1;$("tapSub").textContent="Count in"},x*ms()));
+timers.push(setTimeout(()=>{testing=true;$("tap").disabled=false;$("tap").classList.remove("locked");$("tapTitle").textContent="TAP";$("tapSub").textContent="Copy the rhythm";beats(-1);$("message").textContent="Your turn";$("hint").textContent=p().d.length+" taps expected"},4*ms()));
+timers.push(setTimeout(()=>testing&&finish(),4*ms()+p().d.reduce((a,c)=>a+c,0)*ms()+ms()*1.2))}
+function tap(e){if(!testing)return;e?.preventDefault();taps.push(performance.now());click(taps.length===1);$("tap").classList.add("hit");setTimeout(()=>$("tap").classList.remove("hit"),60);$("tapSub").textContent=taps.length+"/"+p().d.length;if(taps.length>=p().d.length)timers.push(setTimeout(finish,160))}
+function exp(){let a=[0],s=0;for(let x=0;x<p().d.length-1;x++){s+=p().d[x];a.push(s*ms())}return a}
+function finish(){if(!testing)return;testing=false;$("start").disabled=false;lock("RESULT","Review your timing");const u=taps.map(x=>x-taps[0]),e=exp(),n=Math.min(u.length,e.length),tol=Math.max(85,ms()*.2),errs=[];for(let x=1;x<n;x++)errs.push(Math.abs(u[x]-e[x]));const avg=errs.length?errs.reduce((a,c)=>a+c,0)/errs.length:tol*2,miss=Math.abs(u.length-e.length);let s=Math.round(100-(avg/tol)*32-miss*20);s=Math.max(0,Math.min(100,s));result(s,u,e,avg,miss)}
+function result(s,u,e,avg,miss){$("score").textContent=s+"%";$("score").className="score "+(s>=90?"good":s>=70?"warn":"bad");if(s>=90){$("message").textContent="Excellent — moving on";$("hint").textContent="Average difference "+Math.round(avg)+" ms";streak++;stars+=s>=96?3:s>=92?2:1;best[i]=Math.max(best[i]||0,s);draw(u,e);render();timers.push(setTimeout(()=>move(1,true),1300))}else if(s>=70){$("message").textContent="Close — repeat to master it";$("hint").textContent="Average difference "+Math.round(avg)+" ms";streak=0;best[i]=Math.max(best[i]||0,s);draw(u,e);render();timers.push(setTimeout(start,1600))}else{$("message").textContent="Slow it down and retry";$("hint").textContent="Average difference "+Math.round(avg)+" ms"+(miss?" · tap count incorrect":"");streak=0;b=Math.max(40,b-5);draw(u,e);render();timers.push(setTimeout(start,1800))}save()}
+function draw(u,e){const tl=$("timeline");tl.innerHTML='<div class="axis"></div>';const max=Math.max(e[e.length-1]||1,u[u.length-1]||1)+ms()*.25,pos=v=>6+88*v/max;e.forEach(v=>{const m=document.createElement("i");m.className="mark expected";m.style.left=pos(v)+"%";tl.appendChild(m)});u.forEach(v=>{const m=document.createElement("i");m.className="mark user";m.style.left=pos(v)+"%";tl.appendChild(m)});tl.classList.add("show")}
+function move(d,auto=false){clear();i=(i+d+patterns.length)%patterns.length;render();lock("START",auto?"Next pattern ready":"Press Start below");$("message").textContent=auto?"New pattern ready":"Tap Start, then copy the rhythm.";$("hint").textContent="The first tap starts your performance.";$("score").textContent="—";$("timeline").classList.remove("show");if(auto)timers.push(setTimeout(start,600))}
+function hear(){audio();let t=.08;p().d.forEach((d,x)=>{click(x===0,t);t+=d*ms()/1000});$("message").textContent="Listen carefully…";$("hint").textContent="Then press Start and copy it"}
+$("tap").addEventListener("pointerdown",tap);$("start").onclick=start;$("hear").onclick=hear;$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);$("minus").onclick=()=>{b=Math.max(40,b-5);render()};$("plus").onclick=()=>{b=Math.min(180,b+5);render()};window.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat)tap(e)});render();lock();
 </script>
 </body>
 </html>
