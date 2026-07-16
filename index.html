@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Rhythm Tap Trainer</title>
+<style>
+  :root{
+    --bg:#f3f6fb; --card:#ffffff; --text:#182230; --muted:#6b7685;
+    --primary:#4464e8; --good:#178a4b; --warn:#c67a00; --bad:#c23b3b;
+    --line:#dfe5ee; --shadow:0 12px 30px rgba(25,39,68,.10);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; background:linear-gradient(180deg,#edf2ff 0,#f7f9fc 42%,#f3f6fb 100%);
+    color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .app{max-width:760px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+  h1{font-size:28px;margin:8px 0 4px;text-align:center}
+  .subtitle{text-align:center;color:var(--muted);margin-bottom:16px}
+  .card{background:var(--card);border:1px solid rgba(210,220,235,.9);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .row.between{justify-content:space-between}
+  label{font-weight:700;font-size:14px}
+  select,button,input{font:inherit}
+  select,.small-btn{
+    border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;color:var(--text)
+  }
+  .tempo-wrap{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%}
+  input[type=range]{width:100%;accent-color:var(--primary)}
+  .bpm{font-size:24px;font-weight:800;min-width:88px;text-align:right}
+  .pattern-title{text-align:center;color:var(--muted);font-weight:700;margin-bottom:8px}
+  #notation{
+    min-height:138px;display:flex;justify-content:center;align-items:center;overflow-x:auto;
+    border-radius:16px;background:#fbfcff;border:1px solid var(--line);padding:10px;
+  }
+  svg{max-width:100%;height:auto}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  button{cursor:pointer}
+  .primary,.secondary{
+    border:0;border-radius:15px;padding:14px 16px;font-weight:800;
+  }
+  .primary{background:var(--primary);color:white}
+  .secondary{background:#e9edff;color:#2944ad}
+  .primary:disabled,.secondary:disabled{opacity:.45;cursor:not-allowed}
+  #tapPad{
+    user-select:none;touch-action:manipulation;min-height:210px;border-radius:24px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(145deg,#536ff1,#3453d2);color:white;
+    box-shadow:0 14px 24px rgba(53,83,210,.25);transition:transform .06s,filter .06s;
+    border:0;width:100%;
+  }
+  #tapPad.active{transform:scale(.985);filter:brightness(1.12)}
+  #tapPad.disabled{background:#a8b0c3;box-shadow:none}
+  .tap-main{font-size:42px;font-weight:900;letter-spacing:.5px}
+  .tap-sub{opacity:.88;margin-top:8px}
+  #status{text-align:center;font-weight:800;margin:12px 0 0;min-height:24px}
+  .beat-dots{display:flex;gap:8px;justify-content:center;margin:12px 0 2px}
+  .dot{width:12px;height:12px;border-radius:50%;background:#d7deea}
+  .dot.on{background:var(--primary);transform:scale(1.2)}
+  .result{display:none}
+  .score{text-align:center;font-size:50px;font-weight:900;margin:4px 0}
+  .grade{text-align:center;font-size:18px;font-weight:800;margin-bottom:14px}
+  .timeline{position:relative;height:78px;border:1px solid var(--line);border-radius:14px;background:#fbfcff;margin-top:10px;overflow:hidden}
+  .timeline .axis{position:absolute;left:8%;right:8%;top:38px;height:2px;background:#bfc8d8}
+  .mark{position:absolute;top:24px;width:2px;height:30px;background:#aab4c6}
+  .mark.expected::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:#28354d;left:-4px;top:-7px}
+  .mark.user{height:20px;top:39px;background:var(--primary)}
+  .mark.user::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--primary);left:-4px;top:13px}
+  .legend{display:flex;justify-content:center;gap:18px;color:var(--muted);font-size:13px;margin-top:8px}
+  .legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  .legend .e::before{background:#28354d}.legend .u::before{background:var(--primary)}
+  .details{margin-top:12px;color:var(--muted);line-height:1.55}
+  .footer{text-align:center;color:var(--muted);font-size:13px;padding:8px}
+  @media(max-width:520px){
+    h1{font-size:24px}.app{padding-left:12px;padding-right:12px}
+    .controls{grid-template-columns:1fr}.tap-main{font-size:36px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Rhythm Tap Trainer</h1>
+  <div class="subtitle">Read the rhythm, listen to the count-in, then tap it.</div>
+
+  <section class="card">
+    <div class="row between">
+      <label for="level">Difficulty</label>
+      <select id="level">
+        <option value="1">Level 1 — Basic</option>
+        <option value="2">Level 2 — Eighth notes</option>
+        <option value="3">Level 3 — Syncopation</option>
+      </select>
+    </div>
+    <div class="tempo-wrap" style="margin-top:16px">
+      <button class="small-btn" id="minus">−5</button>
+      <input id="tempo" type="range" min="40" max="180" value="80" step="1">
+      <div class="bpm"><span id="bpmValue">80</span> BPM</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="pattern-title" id="patternName">Pattern</div>
+    <div id="notation" aria-label="Music rhythm notation"></div>
+    <div class="beat-dots" id="beatDots"></div>
+    <div class="controls">
+      <button class="secondary" id="hearBtn">▶ Hear pattern</button>
+      <button class="primary" id="startBtn">Start test</button>
+    </div>
+    <div id="status">Choose a tempo and press Start test.</div>
+  </section>
+
+  <section class="card">
+    <button id="tapPad" class="disabled" disabled aria-label="Tap rhythm pad">
+      <div class="tap-main">TAP HERE</div>
+      <div class="tap-sub">You can also press the space bar</div>
+    </button>
+  </section>
+
+  <section class="card result" id="resultCard">
+    <div class="score" id="score">0%</div>
+    <div class="grade" id="grade"></div>
+    <div class="timeline" id="timeline"><div class="axis"></div></div>
+    <div class="legend"><span class="e">Expected</span><span class="u">Your taps</span></div>
+    <div class="details" id="details"></div>
+    <div class="controls">
+      <button class="secondary" id="retryBtn">Try again</button>
+      <button class="primary" id="nextBtn">Next pattern</button>
+    </div>
+  </section>
+
+  <div class="footer">Tip: The first tap starts your rhythm, so you are judged on spacing—not reaction time.</div>
+</div>
+
+<script>
+const patterns = [
+  {level:1,name:"Four quarter notes", durations:[1,1,1,1], groups:[["q"],["q"],["q"],["q"]]},
+  {level:1,name:"Half note and two quarters", durations:[2,1,1], groups:[["h"],["q"],["q"]]},
+  {level:1,name:"Two quarters and a half note", durations:[1,1,2], groups:[["q"],["q"],["h"]]},
+  {level:1,name:"Quarter, half, quarter", durations:[1,2,1], groups:[["q"],["h"],["q"]]},
+  {level:2,name:"Quarter, two eighths, two quarters", durations:[1,.5,.5,1,1], groups:[["q"],["e","e"],["q"],["q"]]},
+  {level:2,name:"Two eighths, three quarters", durations:[.5,.5,1,1,1], groups:[["e","e"],["q"],["q"],["q"]]},
+  {level:2,name:"Two quarters, four eighths", durations:[1,1,.5,.5,.5,.5], groups:[["q"],["q"],["e","e"],["e","e"]]},
+  {level:2,name:"Four eighths, two quarters", durations:[.5,.5,.5,.5,1,1], groups:[["e","e"],["e","e"],["q"],["q"]]},
+  {level:2,name:"Quarter and eighth-note pairs", durations:[1,.5,.5,1,.5,.5], groups:[["q"],["e","e"],["q"],["e","e"]]},
+  {level:3,name:"Eighth, quarter, eighth, two quarters", durations:[.5,1,.5,1,1], groups:[["e"],["q"],["e"],["q"],["q"]]},
+  {level:3,name:"Quarter, eighth, quarter, eighth, quarter", durations:[1,.5,1,.5,1], groups:[["q"],["e"],["q"],["e"],["q"]]},
+  {level:3,name:"Eighth syncopation pattern", durations:[.5,1,.5,.5,.5,1], groups:[["e"],["q"],["e"],["e","e"],["q"]]}
+];
+
+let currentPattern, taps=[], testing=false, audioCtx=null, timers=[];
+
+const $ = id => document.getElementById(id);
+const tempo=$("tempo"), bpmValue=$("bpmValue"), tapPad=$("tapPad"), status=$("status");
+
+function eligible(){
+  const lvl=Number($("level").value);
+  return patterns.filter(p=>p.level===lvl);
+}
+function choosePattern(forceDifferent=false){
+  const list=eligible();
+  let next=list[Math.floor(Math.random()*list.length)];
+  if(forceDifferent && list.length>1){
+    while(next===currentPattern) next=list[Math.floor(Math.random()*list.length)];
+  }
+  currentPattern=next;
+  $("patternName").textContent=currentPattern.name;
+  renderNotation(currentPattern);
+  resetTest();
+}
+function resetTest(){
+  timers.forEach(clearTimeout); timers=[];
+  testing=false;taps=[];
+  tapPad.disabled=true;tapPad.classList.add("disabled");
+  $("resultCard").style.display="none";
+  status.textContent="Choose a tempo and press Start test.";
+  renderDots(-1);
+}
+function beatMs(){return 60000/Number(tempo.value)}
+
+function renderDots(active){
+  const holder=$("beatDots"); holder.innerHTML="";
+  for(let i=0;i<4;i++){
+    const d=document.createElement("div");d.className="dot"+(i===active?" on":"");holder.appendChild(d);
+  }
+}
+
+function renderNotation(p){
+  const W=620,H=120,left=38,right=25,y=67;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${p.name}">
+    <line x1="${left}" y1="${y}" x2="${W-right}" y2="${y}" stroke="#243047" stroke-width="2"/>
+    <line x1="${left}" y1="37" x2="${left}" y2="92" stroke="#243047" stroke-width="3"/>
+    <line x1="${W-right}" y1="37" x2="${W-right}" y2="92" stroke="#243047" stroke-width="3"/>
+    <text x="7" y="58" font-size="21" font-weight="700">4</text><text x="7" y="82" font-size="21" font-weight="700">4</text>`;
+  const total=p.durations.reduce((a,b)=>a+b,0);
+  let t=0;
+  p.durations.forEach((dur,i)=>{
+    const x=left+28+(W-left-right-56)*(t/total);
+    const isHalf=dur===2;
+    svg += `<ellipse cx="${x}" cy="${y}" rx="9" ry="6.5" transform="rotate(-18 ${x} ${y})"
+      fill="${isHalf?'white':'#182230'}" stroke="#182230" stroke-width="2.5"/>`;
+    if(dur<=1 || isHalf) svg += `<line x1="${x+8}" y1="${y-2}" x2="${x+8}" y2="${isHalf?35:28}" stroke="#182230" stroke-width="2.5"/>`;
+    if(dur===.5){
+      svg += `<path d="M ${x+8} 28 Q ${x+23} 34 ${x+18} 47" fill="none" stroke="#182230" stroke-width="3"/>`;
+    }
+    t+=dur;
+  });
+  // Beat guides
+  for(let b=1;b<4;b++){
+    const x=left+(W-left-right)*(b/4);
+    svg+=`<line x1="${x}" y1="95" x2="${x}" y2="101" stroke="#9ca7b8" stroke-width="1.5"/>
+          <text x="${x-3}" y="115" font-size="11" fill="#7a8595">${b+1}</text>`;
+  }
+  svg+=`<text x="${left-3}" y="115" font-size="11" fill="#7a8595">1</text></svg>`;
+  $("notation").innerHTML=svg;
+}
+
+function ensureAudio(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended") audioCtx.resume();
+}
+function clickSound(accent=false,when=0){
+  ensureAudio();
+  const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+  osc.frequency.value=accent?1150:820; gain.gain.value=.13;
+  osc.connect(gain);gain.connect(audioCtx.destination);
+  const start=audioCtx.currentTime+when;
+  gain.gain.setValueAtTime(.13,start);gain.gain.exponentialRampToValueAtTime(.001,start+.07);
+  osc.start(start);osc.stop(start+.08);
+}
+function playPattern(){
+  ensureAudio();
+  const unit=beatMs()/1000;
+  let t=.08;
+  currentPattern.durations.forEach((d,i)=>{
+    clickSound(i===0,t);
+    t+=d*unit;
+  });
+  status.textContent="Listen…";
+  timers.push(setTimeout(()=>status.textContent="Press Start test when ready.",t*1000+100));
+}
+function startTest(){
+  resetTest(); ensureAudio();
+  $("startBtn").disabled=true;$("hearBtn").disabled=true;
+  status.textContent="Count in: 1";
+  const ms=beatMs();
+  for(let i=0;i<4;i++){
+    timers.push(setTimeout(()=>{
+      clickSound(i===0);renderDots(i);status.textContent=`Count in: ${i+1}`;
+    },i*ms));
+  }
+  timers.push(setTimeout(()=>{
+    renderDots(-1); testing=true;
+    tapPad.disabled=false;tapPad.classList.remove("disabled");
+    status.textContent="Tap the pattern now!";
+  },4*ms));
+  const expectedLength=currentPattern.durations.reduce((a,b)=>a+b,0)*ms;
+  timers.push(setTimeout(()=>{ if(testing) finishTest(); },4*ms+expectedLength+ms*1.2));
+}
+function recordTap(e){
+  if(!testing)return;
+  if(e) e.preventDefault();
+  const now=performance.now();
+  taps.push(now);
+  tapPad.classList.add("active");setTimeout(()=>tapPad.classList.remove("active"),70);
+  clickSound(taps.length===1);
+  if(taps.length>=currentPattern.durations.length) {
+    timers.push(setTimeout(finishTest,250));
+  } else {
+    status.textContent=`Tap ${taps.length}/${currentPattern.durations.length}`;
+  }
+}
+function expectedOnsets(){
+  let arr=[0],sum=0;
+  for(let i=0;i<currentPattern.durations.length-1;i++){
+    sum+=currentPattern.durations[i];arr.push(sum*beatMs());
+  }
+  return arr;
+}
+function finishTest(){
+  if(!testing)return;
+  testing=false;tapPad.disabled=true;tapPad.classList.add("disabled");
+  $("startBtn").disabled=false;$("hearBtn").disabled=false;
+  if(taps.length<2){
+    status.textContent="Not enough taps. Try again.";
+    return;
+  }
+  const user=taps.map(x=>x-taps[0]);
+  const exp=expectedOnsets();
+  const n=Math.min(user.length,exp.length);
+  let errors=[];
+  for(let i=1;i<n;i++) errors.push(Math.abs(user[i]-exp[i]));
+  const missing=Math.abs(user.length-exp.length);
+  const tolerance=Math.max(90,beatMs()*.22);
+  const avgErr=errors.length?errors.reduce((a,b)=>a+b,0)/errors.length:tolerance*2;
+  let score=Math.round(100-(avgErr/tolerance)*35-missing*18);
+  score=Math.max(0,Math.min(100,score));
+  showResult(score,user,exp,avgErr,missing);
+}
+function showResult(score,user,exp,avgErr,missing){
+  $("resultCard").style.display="block";
+  $("score").textContent=score+"%";
+  let grade=score>=90?"Excellent rhythm!":score>=75?"Good — nearly there.":score>=55?"Keep practising.":"Try it more slowly.";
+  $("grade").textContent=grade;
+  status.textContent="Test complete.";
+  $("details").innerHTML=`Average timing difference: <strong>${Math.round(avgErr)} ms</strong>`+
+    (missing?`<br>Tap-count difference: <strong>${missing}</strong>`:"<br>Tap count: <strong>correct</strong>");
+  drawTimeline(user,exp);
+  $("resultCard").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function drawTimeline(user,exp){
+  const tl=$("timeline");tl.innerHTML='<div class="axis"></div>';
+  const max=Math.max(exp[exp.length-1]||1,user[user.length-1]||1)+beatMs()*.25;
+  const pos=v=>8+84*(v/max);
+  exp.forEach(v=>{const m=document.createElement("div");m.className="mark expected";m.style.left=pos(v)+"%";tl.appendChild(m)});
+  user.forEach(v=>{const m=document.createElement("div");m.className="mark user";m.style.left=pos(v)+"%";tl.appendChild(m)});
+}
+
+tempo.addEventListener("input",()=>bpmValue.textContent=tempo.value);
+$("minus").onclick=()=>{tempo.value=Math.max(40,Number(tempo.value)-5);bpmValue.textContent=tempo.value};
+$("level").onchange=()=>choosePattern();
+$("hearBtn").onclick=playPattern;
+$("startBtn").onclick=startTest;
+$("retryBtn").onclick=()=>{window.scrollTo({top:0,behavior:"smooth"});setTimeout(startTest,350)};
+$("nextBtn").onclick=()=>{choosePattern(true);window.scrollTo({top:0,behavior:"smooth"})};
+tapPad.addEventListener("pointerdown",recordTap);
+window.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat){recordTap(e)}});
+
+choosePattern();
+</script>
+</body>
+</html>
